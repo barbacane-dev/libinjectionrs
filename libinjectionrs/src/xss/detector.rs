@@ -382,14 +382,15 @@ impl XssDetector {
             }
             first = false;
 
-            // Always ignore null characters
-            if decoded_char == 0 {
+            // Ignore nulls; browsers strip TAB, LF and CR anywhere in a URL
+            if decoded_char == 0 || decoded_char == 9 || decoded_char == 10 || decoded_char == 13 {
                 continue;
             }
 
-            // Always ignore vertical tab characters  
-            if decoded_char == 10 {
-                continue;
+            // A reference above 0xFF is no ASCII letter; do not let the
+            // truncation below turn it into one (&#330; -> 'J')
+            if decoded_char > 255 {
+                return false;
             }
 
             // Convert to uppercase
@@ -398,8 +399,7 @@ impl XssDetector {
                 char_to_compare -= 0x20;
             }
 
-            // C compares `*a != (char)cb`: only the low byte of the decoded
-            // code point counts, so `&#833;` (0x341) matches `A`.
+            // C compares `*a != (char)cb`, with cb at most 0xFF here.
             if pattern[pattern_idx] != char_to_compare as u8 {
                 return false;
             }

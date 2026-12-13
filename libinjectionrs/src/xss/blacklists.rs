@@ -530,6 +530,13 @@ fn is_hex_entity_prefix(src: &[u8]) -> bool {
     src[2] == b'x' || src[2] == b'X'
 }
 
+/// Named entities that `html_decode_char_at` decodes: the only ones that
+/// produce characters browsers strip from URLs (WHATWG URL parsing), so leaving
+/// them encoded would let "ja&Tab;vascript:" bypass `is_black_url`. They are
+/// matched case-sensitively and only with the trailing ';', as in the WHATWG
+/// entity table.
+const STRIPPED_ENTITIES: &[(&[u8], i32)] = &[(b"&Tab;", 9), (b"&NewLine;", 10)];
+
 pub fn html_decode_char_at(src: &[u8], consumed: &mut usize) -> i32 {
     if src.is_empty() {
         *consumed = 0;
@@ -544,7 +551,14 @@ pub fn html_decode_char_at(src: &[u8], consumed: &mut usize) -> i32 {
     }
 
     if src[1] != b'#' {
-        // Named entities - we don't handle them for XSS detection
+        // Named entities are not decoded, except the ones in
+        // STRIPPED_ENTITIES.
+        for (name, val) in STRIPPED_ENTITIES {
+            if src.len() >= name.len() && src.starts_with(name) {
+                *consumed = name.len();
+                return *val;
+            }
+        }
         return b'&' as i32;
     }
 

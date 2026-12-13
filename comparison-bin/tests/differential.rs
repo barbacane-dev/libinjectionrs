@@ -484,13 +484,13 @@ fn xss_0xff_byte_before_an_attribute_matches_the_c_library() {
     assert!(c_is, "C flags the onfocus handler after 0xFF, and so must the port");
 }
 
-/// Guards the numeric-entity comparison in `htmlencode_startswith`. C compares
-/// `*a != (char)cb`, so only the low byte of the decoded code point counts:
-/// `&#833` (0x341) matches `A` and `d&#833ta:` starts with `DATA`. The upcase
-/// runs on the full value first, so `&#353` (0x161, low byte `a`) matches
-/// nothing. The corpus has no out-of-range entities, so the fuzzer found this.
+/// Guards the numeric-entity comparison in `htmlencode_startswith`. A
+/// reference above 0xFF is no ASCII letter, so it matches nothing: `&#833`
+/// (0x341) no longer matches `A` through its low byte, as it did before
+/// libinjection 4.0.3, and `d&#833ta:` does not start with `DATA`. The
+/// corpus has no out-of-range entities, so the fuzzer found the old shape.
 #[test]
-fn numeric_entity_compares_by_its_low_byte_like_the_c_library() {
+fn a_numeric_entity_above_0xff_matches_no_letter_like_the_c_library() {
     let inputs: [&[u8]; 4] = [
         b"\"\0TO=D&#833TA33O=D&#84149533",
         b"<x to=\"d&#833ta:x\">",
@@ -504,8 +504,8 @@ fn numeric_entity_compares_by_its_low_byte_like_the_c_library() {
             "{input:?} diverges from the C library"
         );
     }
-    assert!(c_xss(b"<x to=\"d&#833ta:x\">"), "C flags this XSS, and so must the port");
-    assert!(!c_xss(b"<x to=\"d&#353ta:x\">"), "C upcases before truncating, so this is safe");
+    assert!(!c_xss(b"<x to=\"d&#833ta:x\">"), "an entity above 0xFF is no letter");
+    assert!(!c_xss(b"<x to=\"d&#353ta:x\">"), "an entity above 0xFF is no letter");
 }
 
 /// Fuzz-found XSS inputs containing 0xFF bytes. The verdict depends on

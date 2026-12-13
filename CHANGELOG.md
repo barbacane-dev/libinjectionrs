@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-13
+
+### Fixed
+- Track libinjection 4.0.3. SQLi: the MySQL charset introducers `_CP1256`,
+  `_GB18030`, `_UCS2`, `_UTF16`, `_UTF16LE`, `_UTF32`, `_UTF8MB3` and
+  `_UTF8MB4` are keywords (4.0.2, which also corrects `_USC2` to `_UCS2`), so
+  `' OR NOT _utf8mb4''#` is SQL injection. XSS: a URL attribute value is
+  matched against the blacklisted schemes ignoring TAB, LF and CR anywhere,
+  as browsers strip them, and decoding `&Tab;` and `&NewLine;`, so
+  `ja&#9;vascript:` and `ja&Tab;vascript:` are flagged (4.0.3,
+  GHSA-r97g-xfh2-h3jj). A numeric reference above 0xFF matches no letter:
+  `d&#833ta:` no longer starts with `DATA`.
+
 ## [0.1.3] - 2026-11-04
 
 ### Fixed
