@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-13
+
 ### Fixed
 - Track libinjection 4.0.3. SQLi: the MySQL charset introducers `_CP1256`,
   `_GB18030`, `_UCS2`, `_UTF16`, `_UTF16LE`, `_UTF32`, `_UTF8MB3` and
