@@ -9640,8 +9640,8 @@ use crate::sqli::TokenType;
 /// type, so this distinction is what lets a multi-word keyword fold one word at
 /// a time.
 pub fn lookup_word_type(word: &str) -> Option<TokenType> {
-    let upper = word.to_ascii_uppercase();
-    let idx = SQL_KEYWORDS.binary_search_by(|k| k.word.cmp(&upper)).ok()?;
+    let upper = word.bytes().map(|b| b.to_ascii_uppercase());
+    let idx = SQL_KEYWORDS.binary_search_by(|k| k.word.bytes().cmp(upper.clone())).ok()?;
     Some(match SQL_KEYWORDS[idx].token_type {
         b'k' => TokenType::Keyword,
         b'f' => TokenType::Function,

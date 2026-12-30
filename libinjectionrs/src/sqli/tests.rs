@@ -8,6 +8,30 @@
 #[allow(clippy::panic)]
 mod tests {
     use crate::sqli::*;
+
+    /// The table is searched without a copy of the word, and finds what a search for its uppercase copy finds.
+    #[test]
+    fn test_keyword_lookup_ignores_ascii_case() {
+        use crate::sqli::sqli_data::{lookup_word_type, SQL_KEYWORDS};
+
+        let table: std::collections::HashSet<&str> = SQL_KEYWORDS.iter().map(|k| k.word).collect();
+        for keyword in SQL_KEYWORDS {
+            let upper = keyword.word;
+            let lower = upper.to_ascii_lowercase();
+            let expected = lookup_word_type(upper);
+            assert!(expected.is_some(), "{upper}");
+            assert_eq!(lookup_word_type(&lower), expected, "{lower}");
+
+            // Words around it in the table: a prefix, longer ones, and non-ASCII, which has no case here.
+            let prefix = lower.get(..lower.len() - 1).unwrap();
+            for near in [prefix.to_string(), format!("{lower}z"), format!("{lower}\0"), format!("{lower}\u{e9}")] {
+                let copy = near.to_ascii_uppercase();
+                let present = table.contains(copy.as_str());
+                assert_eq!(lookup_word_type(&near).is_some(), present, "{near:?}");
+            }
+        }
+        assert_eq!(lookup_word_type(""), None);
+    }
     
     /// Format token value like C's testdriver - reconstructs variable prefixes and string quotes
     fn format_token_for_c_compatibility(token: &Token) -> String {

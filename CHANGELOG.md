@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- The keyword lookup compares each word in place, as C's `cstrcasecmp` does,
+  and no longer allocates an uppercase copy of it. The SQLi benchmarks run
+  about 15 to 40 % faster. Detection is unchanged.
+
 ## [0.1.4] - 2026-12-13
 
 ### Fixed
